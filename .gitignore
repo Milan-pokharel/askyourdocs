@@ -1,0 +1,37 @@
+
+# Python cache files
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# Virtual environments
+bookvenv/
+venv/
+
+# Environment variables
+.env
+
+# Vector database files
+vector_store/
+*.sqlite3
+
+# Uploaded files
+data/uploads/
+*.pdf
+
+# Streamlit config
+.streamlit/
+
+# Logs
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor and IDE settings
+.vscode/
+.idea/
+
+

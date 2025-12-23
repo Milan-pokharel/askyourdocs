@@ -1,0 +1,12 @@
+
+streamlit>=1.30
+langchain-core
+langchain-chroma
+langchain-community
+chromadb
+python-dotenv
+groq
+pypdf
+requests
+tqdm
+
