@@ -1,105 +1,168 @@
-import streamlit as st
+import hashlib
+import logging
 import os
-import re
+import tempfile
+from pathlib import Path
 
-from src.ingestion.ingest import ingest_document
-from src.retrieval.qa_chain import create_rag_chain, summarize_by_metadata
-from src.utils.file_utils import clear_previous_data
-from src.config import UPLOAD_DIR
+import streamlit as st
+from groq import RateLimitError
 
-os.environ["TOKENIZERS_PARALLELISM"] = "false"
+from src.config import require_groq_key
+from src.embeddings.embedding_model import get_embedding_model
+from src.ingestion.ingest import discard_vectorstore, ingest_document
+from src.retrieval.qa_chain import (
+    ask,
+    cited_sources,
+    list_chapters,
+    source_label,
+    summarize,
+)
+from src.retrieval.router import route_query
 
-st.title("📘 AskYourDocs : Retrieval-Augmented QA for Documents")
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+logger = logging.getLogger("web_app")
+
+st.set_page_config(page_title="AskYourDocs", page_icon="📘", layout="wide")
+st.title("📘 AskYourDocs")
+st.caption("Retrieval-augmented question answering over your documents")
+
+try:
+    require_groq_key()
+except RuntimeError as exc:
+    st.error(str(exc))
+    st.stop()
+
+DEFAULTS = {
+    "vectordb": None,
+    "doc_hash": None,
+    "doc_name": None,
+    "used_ocr": False,
+    "chapters": {},
+    "failed_hash": None,  # don't retry a file that already failed on every rerun
+    "messages": [],  # {"role", "content", "sources": [{"n", "label", "text"}]}
+}
+for key, value in DEFAULTS.items():
+    st.session_state.setdefault(key, value)
 
 
-if "vectordb" not in st.session_state:
-    st.session_state.vectordb = None
-if "rag_chain" not in st.session_state:
-    st.session_state.rag_chain = None
-if "doc_name" not in st.session_state:
-    st.session_state.doc_name = None
-if "used_ocr" not in st.session_state:
-    st.session_state.used_ocr = False
+@st.cache_resource(show_spinner="Loading embedding model...")
+def warm_embedding_model():
+    return get_embedding_model()
 
 
-def is_summary_query(query: str) -> bool:
-    q = query.lower()
-    return any(
-        kw in q for kw in [
-            "summarize",
-            "summary",
-            "key points",
-            "overview",
-            "chapter"
-        ]
+def ingest_upload(uploaded_file) -> None:
+    data = uploaded_file.getvalue()
+    doc_hash = hashlib.sha256(data).hexdigest()
+    if doc_hash in (st.session_state.doc_hash, st.session_state.failed_hash):
+        return  # same file as before (Streamlit reruns on every interaction)
+
+    warm_embedding_model()
+    discard_vectorstore(st.session_state.vectordb)
+    st.session_state.update(vectordb=None, doc_hash=None, doc_name=None, chapters={}, messages=[])
+
+    suffix = Path(uploaded_file.name).suffix.lower()
+    with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
+        tmp.write(data)
+        tmp_path = tmp.name
+    try:
+        with st.spinner(f"Reading and indexing {uploaded_file.name}..."):
+            vectordb, used_ocr = ingest_document(tmp_path, source=uploaded_file.name)
+    except Exception:
+        st.session_state.failed_hash = doc_hash
+        raise
+    finally:
+        os.unlink(tmp_path)
+
+    st.session_state.update(
+        vectordb=vectordb,
+        doc_hash=doc_hash,
+        doc_name=uploaded_file.name,
+        used_ocr=used_ocr,
+        chapters=list_chapters(vectordb),
     )
 
 
-def extract_chapter(query: str) -> str | None:
-    match = re.search(r"chapter\s+(\d+)", query.lower())
-    if match:
-        return f"Chapter {match.group(1)}"
-    return None
+def render_sources(sources) -> None:
+    if not sources:
+        return
+    with st.expander(f"Sources ({len(sources)})"):
+        for src in sources:
+            st.markdown(f"**[{src['n']}]** · {src['label']}")
+            st.caption(src["text"])
 
 
+# ------------------------------------------------------------------ sidebar
 with st.sidebar:
-    st.header("📂 Upload Document")
-    uploaded_file = st.file_uploader(
-        "Upload document",
-        type=["pdf", "docx", "txt"]
+    st.header("📂 Document")
+    uploaded_file = st.file_uploader("Upload a PDF, DOCX or TXT file", type=["pdf", "docx", "txt"])
+
+    if uploaded_file is not None:
+        try:
+            ingest_upload(uploaded_file)
+        except ValueError as exc:  # unsupported / empty / unreadable document
+            st.error(str(exc))
+        except Exception as exc:
+            logger.exception("Ingestion failed")
+            st.error(f"Could not process this document: {exc}")
+
+    if st.session_state.vectordb is not None:
+        st.success(f"Ready: {st.session_state.doc_name}")
+        if st.session_state.used_ocr:
+            st.warning("OCR was used for some pages. Answers from those pages may be less accurate.")
+        if st.session_state.chapters:
+            with st.expander(f"Detected chapters ({len(st.session_state.chapters)})"):
+                for num, title in sorted(st.session_state.chapters.items()):
+                    st.write(title or f"Chapter {num}")
+        if st.button("Clear chat", use_container_width=True):
+            st.session_state.messages = []
+            st.rerun()
+
+    st.divider()
+    st.caption(
+        "Tips: ask follow-up questions naturally. Say **\"summarize the document\"** or "
+        "**\"summarize chapter 3\"** for a summary."
     )
 
-    if st.session_state.used_ocr:
-        st.warning(
-            "⚠️ OCR was used for this document.\n"
-            "Answers may be less accurate."
-        )
+# ------------------------------------------------------------------ chat
+if st.session_state.vectordb is None:
+    st.info("Upload a document in the sidebar to start.")
+    st.stop()
 
+for message in st.session_state.messages:
+    with st.chat_message(message["role"]):
+        st.markdown(message["content"])
+        render_sources(message.get("sources"))
 
-if uploaded_file and uploaded_file.name != st.session_state.doc_name:
-    st.session_state.vectordb = None
-    st.session_state.rag_chain = None
-    st.session_state.used_ocr = False
+prompt = st.chat_input("Ask a question, or ask for a summary")
+if prompt:
+    history = [{"role": m["role"], "content": m["content"]} for m in st.session_state.messages]
+    st.session_state.messages.append({"role": "user", "content": prompt})
+    with st.chat_message("user"):
+        st.markdown(prompt)
 
-    clear_previous_data()
-    os.makedirs(UPLOAD_DIR, exist_ok=True)
+    with st.chat_message("assistant"):
+        sources = []
+        try:
+            route = route_query(prompt)
+            if route.is_summary:
+                with st.spinner("Summarizing (this can take a moment for long documents)..."):
+                    answer = summarize(st.session_state.vectordb, route.chapter_num)
+                st.markdown(answer)
+            else:
+                with st.spinner("Searching the document..."):
+                    result = ask(st.session_state.vectordb, prompt, history)
+                answer = st.write_stream(result.tokens)
+                sources = [
+                    {"n": n, "label": source_label(doc), "text": doc.page_content}
+                    for n, doc in cited_sources(answer, result.docs)
+                ]
+                render_sources(sources)
+        except RateLimitError:
+            answer = "⚠️ The Groq rate limit was reached. Please wait about a minute and try again."
+            st.warning(answer)
+        except Exception as exc:
+            logger.exception("Answering failed")
+            answer = f"⚠️ Something went wrong while answering: {exc}"
+            st.error(answer)
 
-    file_path = os.path.join(UPLOAD_DIR, uploaded_file.name)
-    with open(file_path, "wb") as f:
-        f.write(uploaded_file.getbuffer())
-
-    with st.spinner("📖 Ingesting document..."):
-        vectordb, used_ocr = ingest_document(file_path)
-        st.session_state.vectordb = vectordb
-        st.session_state.used_ocr = used_ocr
-
-    with st.spinner("⚙️ Building RAG chain..."):
-        st.session_state.rag_chain = create_rag_chain(vectordb)
-
-    st.session_state.doc_name = uploaded_file.name
-    st.sidebar.success("Ready to ask questions!")
-
-
-if st.session_state.vectordb:
-    query = st.text_area(
-        "Ask a question",
-        placeholder="Ask a question or request a summary"
-    )
-
-    if st.button("Ask"):
-        if not query.strip():
-            st.warning("Please enter a question.")
-        else:
-            with st.spinner("Thinking..."):
-                if is_summary_query(query):
-                    chapter = extract_chapter(query)
-                    answer = summarize_by_metadata(
-                        st.session_state.vectordb,
-                        chapter
-                    )
-                else:
-                    answer = st.session_state.rag_chain.invoke(query)
-
-                st.write(answer)
-
-
+    st.session_state.messages.append({"role": "assistant", "content": answer, "sources": sources})

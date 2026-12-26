@@ -20,22 +20,42 @@ AskYourDocs solves this by answering questions only from the document content.
 
 # Key Features
 
-- Upload PDF, DOCX, or TXT files
+- Upload PDF, DOCX, or TXT files (scanned PDFs are read with OCR)
 
-- Semantic search using vector embeddings
+- **Chat interface** with streamed answers and memory of the conversation, so follow-ups like "how can we detect it?" work
 
-- Accurate, context-aware answers via RAG
+- **Source citations**: every answer cites numbered passages; open "Sources" to see the page, chapter and exact text used
 
-- Clean and fast Streamlit UI
+- **Summaries** of the whole document or a single chapter ("summarize chapter 3")
 
-- No document data is shared externally (except LLM inference)
+- Chapter-aware chunking: chunks never span two chapters, and each one keeps its page number
 
-- Modular and extendable architecture
+- Refuses to answer when the document doesn't contain the answer
+
+- No document data leaves your machine except the passages sent to the LLM (Chroma telemetry is disabled)
 
 
 
 # System Architecture
-Document → Chunking → Embeddings → Vector Database → Retrieval → LLM Response
+
+```
+Document → clean text → chapter-aware chunking (page + chapter metadata)
+        → embeddings (all-MiniLM-L6-v2) → in-memory Chroma collection (one per upload)
+
+Question → rewrite follow-up using chat history → MMR retrieval (top 6 of 20)
+        → numbered passages → Groq LLM → streamed answer with [n] citations
+
+"Summarize ..." → chapter filter → evenly sampled chunks → parallel map → reduce
+```
+
+| Module | Responsibility |
+|---|---|
+| `src/loaders/pdf_loader.py` | Read PDF/DOCX/TXT, OCR fallback, cleaning, chapter detection, chunking |
+| `src/ingestion/ingest.py` | Embed chunks into an isolated Chroma collection |
+| `src/retrieval/qa_chain.py` | Question rewriting, retrieval, cited answers, summaries |
+| `src/retrieval/router.py` | Decide between "question" and "summary" |
+| `src/config.py` | Every tunable setting (models, chunk size, top-k, summary budget) |
+| `web_app.py` / `app.py` | Streamlit chat UI / command-line chat |
 
 
 
@@ -47,9 +67,9 @@ Document → Chunking → Embeddings → Vector Database → Retrieval → LLM R
 
  - Handles large documents efficiently
 
- - Demonstrates a clean and production-ready RAG pipeline
+ - Demonstrates a clean, tested RAG pipeline
 
- - Is easy to extend for multi-document or enterprise use cases
+ - Shows exactly which passages each answer is based on
 
 
 # Use Cases
@@ -74,9 +94,11 @@ Document → Chunking → Embeddings → Vector Database → Retrieval → LLM R
 
 - ChromaDB
 
-- Groq LLM
+- Groq LLM (default `openai/gpt-oss-20b`)
 
-- PyPDF
+- Sentence-Transformers embeddings
+
+- pdfplumber + Tesseract OCR
 
 
 
@@ -84,13 +106,20 @@ Document → Chunking → Embeddings → Vector Database → Retrieval → LLM R
 
 ### Step 1: Clone the repository
 ```bash
-git clone https://github.com/yourusername/askyourdocs.git
+git clone <your-repo-url> askyourdocs
 cd askyourdocs
 ```
 
 ### Step 2: Install dependencies
 ```bash
+python -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
+```
+
+OCR for scanned PDFs also needs two system packages:
+```bash
+brew install tesseract poppler                     # macOS
+sudo apt-get install tesseract-ocr poppler-utils   # Ubuntu/Debian
 ```
 
 ### Step 3: Configure environment variables
@@ -98,12 +127,21 @@ pip install -r requirements.txt
 cp .env.example .env
 ```
 
-Add your LLM API key inside the `.env` file.
+Add your [Groq API key](https://console.groq.com/keys) inside the `.env` file. Optionally set
+`LLM_MODEL` (e.g. `openai/gpt-oss-120b` for better answers).
 
 ### Step 4: Run the application
 ```bash
-streamlit run web_app.py
+streamlit run web_app.py        # web chat
+python app.py path/to/file.pdf  # command-line chat
 ```
+
+### Run the tests
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+The tests use fake embeddings and a fake LLM, so they run offline without an API key.
 
 
 
@@ -113,17 +151,22 @@ What is this document about?
 
 Explain the main concept in simple terms.
 
-Summarize the key ideas.
+How can we detect it?   ← follow-up, uses the previous question
 
-What conclusions are presented in this document?
+Summarize chapter 3.
+
+Give me an overview of the document.
 
 
 
 # Current Limitations
 
-- Single document upload at a time
+- One document at a time, kept in memory (re-indexed after a restart)
 
-- Basic retrieval strategy
+- On Groq's free tier (8,000 tokens/minute), long-document summaries are built from an evenly
+  spaced sample of the text; raise `SUMMARY_MAX_INPUT_CHARS` on a paid tier for full coverage
+
+- Chapter detection relies on headings like "Chapter 3" / "CHAPTER III"
 
 
 
@@ -131,13 +174,11 @@ What conclusions are presented in this document?
 
 - Multi-document and folder-level support
 
-- Advanced retrieval techniques (metadata filtering, reranking)
+- Hybrid search (BM25 + vectors) and cross-encoder reranking
 
-- Source citations for answers
+- Evaluation set with retrieval hit-rate and faithfulness metrics
 
-- Improved UI and chat history
-
-- Deployment as a web service
+- Persistent vector store and Docker deployment
 
 
 

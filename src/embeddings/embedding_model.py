@@ -1,16 +1,18 @@
+from functools import lru_cache
 
 from langchain_huggingface import HuggingFaceEmbeddings
+
 from src.config import EMBEDDING_MODEL
 
+
+@lru_cache(maxsize=2)
 def get_embedding_model(model_name: str = EMBEDDING_MODEL) -> HuggingFaceEmbeddings:
+    """Load the embedding model once per process and reuse it.
+
+    Loading sentence-transformers takes seconds and hundreds of MB, so it must not
+    happen on every upload.
     """
-    Initialize and return a HuggingFace embedding model.
-
-    Args:
-        model_name (str): Name of the HuggingFace embedding model. Defaults to config EMBEDDING_MODEL.
-
-    Returns:
-        HuggingFaceEmbeddings: Embedding model object to convert text into vectors.
-    """
-    return HuggingFaceEmbeddings(model_name=model_name)
-
+    return HuggingFaceEmbeddings(
+        model_name=model_name,
+        encode_kwargs={"normalize_embeddings": True},
+    )

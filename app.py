@@ -1,73 +1,88 @@
+"""Command-line version of AskYourDocs: index one document, then chat with it."""
 
+import logging
 import os
-from src.utils.file_utils import clear_previous_data
-from src.ingestion.ingest import ingest_pdf
-from src.retrieval.qa_chain import create_rag_chain
-from src.config import UPLOAD_DIR
+import sys
+
+from groq import RateLimitError
+
+from src.config import require_groq_key
+from src.ingestion.ingest import ingest_document
+from src.retrieval.qa_chain import ask, cited_sources, source_label, summarize
+from src.retrieval.router import route_query
+
+SUPPORTED = (".pdf", ".docx", ".txt")
 
 
-from dotenv import load_dotenv
-load_dotenv()
+def main() -> None:
+    logging.basicConfig(level=logging.WARNING)
+    print("📘 AskYourDocs (CLI)")
 
-def main():
-    """
-    Main function to run the Ask My Book (RAG) CLI application.
-    - Uploads a PDF
-    - Ingests and splits it into chunks
-    - Builds vector store
-    - Allows user to ask questions interactively
-    """
-    print("📘 Welcome to Ask My Book (RAG)")
+    try:
+        require_groq_key()
+    except RuntimeError as exc:
+        print(f"❌ {exc}")
+        sys.exit(1)
 
-    # Ask user for PDF:
-    pdf_path = input("Enter path to your PDF book: ").strip()
-
-    if not os.path.exists(pdf_path):
+    path = (sys.argv[1] if len(sys.argv) > 1 else input("Path to a PDF, DOCX or TXT file: ")).strip()
+    if not os.path.isfile(path):
         print("❌ File not found")
-        return
+        sys.exit(1)
+    if not path.lower().endswith(SUPPORTED):
+        print(f"❌ Supported file types: {', '.join(SUPPORTED)}")
+        sys.exit(1)
 
-    if not pdf_path.lower().endswith(".pdf"):
-        print("❌ Please provide a valid PDF file")
-        return
-
-    # Clear previous files and vector DB:
-    clear_previous_data()
-
-    # Save uploaded PDF:
-    os.makedirs(UPLOAD_DIR, exist_ok=True)
-    saved_path = os.path.join(UPLOAD_DIR, os.path.basename(pdf_path))
-    with open(pdf_path, "rb") as src_file, open(saved_path, "wb") as dst_file:
-        dst_file.write(src_file.read())
-
-    print("⏳ Ingesting book...")
+    print("⏳ Indexing document...")
     try:
-        ingest_pdf(saved_path)
-    except Exception as e:
-        print(f"❌ Error during ingestion: {e}")
-        return
+        vectordb, used_ocr = ingest_document(path)
+    except Exception as exc:
+        print(f"❌ Error during ingestion: {exc}")
+        sys.exit(1)
 
-    # Create RAG chain AFTER ingestion:
-    try:
-        rag_chain = create_rag_chain()
-    except Exception as e:
-        print(f"❌ Error creating RAG chain: {e}")
-        return
+    if used_ocr:
+        print("⚠️  OCR was used for some pages; answers from them may be less accurate.")
+    print("✅ Ready! Ask questions, say 'summarize chapter 2', or type 'exit'.\n")
 
-    print("✅ Book ready! Ask questions.\n")
-
-    # Q&A loop
+    history = []
     while True:
-        query = input("Ask (or type 'exit'): ").strip()
-        if query.lower() == "exit":
+        try:
+            query = input("You: ").strip()
+        except (EOFError, KeyboardInterrupt):
+            print()
+            break
+        if not query:
+            continue
+        if query.lower() in {"exit", "quit"}:
             break
 
+        print("\nAssistant: ", end="", flush=True)
         try:
-            answer = rag_chain.invoke(query)
-        except Exception as e:
-            print(f"❌ Error generating answer: {e}")
+            route = route_query(query)
+            if route.is_summary:
+                answer = summarize(vectordb, route.chapter_num)
+                print(answer)
+            else:
+                result = ask(vectordb, query, history)
+                parts = []
+                for token in result.tokens:
+                    parts.append(token)
+                    print(token, end="", flush=True)
+                answer = "".join(parts)
+                print()
+                sources = cited_sources(answer, result.docs)
+                if sources:
+                    print("\nSources:")
+                    for n, doc in sources:
+                        print(f"  [{n}] {source_label(doc)}")
+        except RateLimitError:
+            print("⚠️  Groq rate limit reached. Wait about a minute and try again.")
+            continue
+        except Exception as exc:
+            print(f"❌ Error generating answer: {exc}")
             continue
 
-        print("\n📖 Answer:\n", answer, "\n")
+        print()
+        history += [{"role": "user", "content": query}, {"role": "assistant", "content": answer}]
 
 
 if __name__ == "__main__":
