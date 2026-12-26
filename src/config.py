@@ -27,9 +27,20 @@ LLM_TEMPERATURE = 0.1
 # gpt-oss models reason before answering; "low" keeps latency down for document Q&A.
 LLM_REASONING_EFFORT = os.getenv("LLM_REASONING_EFFORT", "low")
 
-# Retrieval (MMR: fetch FETCH_K candidates, keep TOP_K diverse ones)
-TOP_K = 6
-FETCH_K = 20
+# Retrieval
+# "hybrid": BM25 keyword search + vector search, merged with Reciprocal Rank Fusion.
+# "mmr":    vector search only, re-ordered for diversity (the original setup).
+RETRIEVAL_MODE = os.getenv("RETRIEVAL_MODE", "hybrid")
+TOP_K = 6     # chunks given to the LLM
+FETCH_K = 20  # candidates taken from each search before merging/re-ordering
+RRF_K = 60    # Reciprocal Rank Fusion constant (60 is the standard value)
+
+# Reranking: a local cross-encoder re-orders RERANK_CANDIDATES hybrid results, keeps TOP_K.
+USE_RERANKER = os.getenv("USE_RERANKER", "true").lower() in ("1", "true", "yes")
+# bge-reranker-base (~1.1 GB download, ~0.7 s/question on Apple Silicon) scored best in the
+# eval. cross-encoder/ms-marco-MiniLM-L-6-v2 (~90 MB, ~0.13 s) is the faster alternative.
+RERANKER_MODEL = os.getenv("RERANKER_MODEL", "BAAI/bge-reranker-base")
+RERANK_CANDIDATES = 20
 
 # Conversation: how many past messages are used to rewrite a follow-up question
 HISTORY_TURNS = 6

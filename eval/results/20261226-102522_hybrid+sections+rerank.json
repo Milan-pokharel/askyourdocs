@@ -1,0 +1,884 @@
+{
+  "label": "hybrid+sections+rerank",
+  "timestamp": "2026-12-26T10:25:22",
+  "pdf": "2_designing ml system.pdf",
+  "retrieval_mode": "hybrid",
+  "reranker": "BAAI/bge-reranker-base",
+  "top_k": 6,
+  "n_questions": 37,
+  "retrieval_seconds": 37.7,
+  "overall": {
+    "hit@1": 0.8108108108108109,
+    "hit@3": 0.9459459459459459,
+    "hit@6": 1.0,
+    "mrr": 0.8815315315315315
+  },
+  "page_only": {
+    "hit@1": 0.918918918918919,
+    "hit@3": 1.0,
+    "hit@6": 1.0,
+    "mrr": 0.9594594594594594
+  },
+  "by_type": {
+    "definition": {
+      "hit@6": 1.0,
+      "mrr": 0.9351851851851851,
+      "n": 18
+    },
+    "list": {
+      "hit@6": 1.0,
+      "mrr": 0.8333333333333334,
+      "n": 3
+    },
+    "exact-term": {
+      "hit@6": 1.0,
+      "mrr": 0.9285714285714286,
+      "n": 7
+    },
+    "comparison": {
+      "hit@6": 1.0,
+      "mrr": 0.85,
+      "n": 5
+    },
+    "chapter": {
+      "hit@6": 1.0,
+      "mrr": 0.2,
+      "n": 1
+    },
+    "paraphrase": {
+      "hit@6": 1.0,
+      "mrr": 0.7777777777777778,
+      "n": 3
+    }
+  },
+  "refusals": [
+    {
+      "id": "q38",
+      "question": "What is the capital of France?",
+      "refused": true,
+      "answer": "The document does not provide information on this topic."
+    },
+    {
+      "id": "q39",
+      "question": "Who won the 2022 FIFA World Cup?",
+      "refused": true,
+      "answer": "The document does not provide information on this topic."
+    },
+    {
+      "id": "q40",
+      "question": "How do I cook pasta?",
+      "refused": true,
+      "answer": "The document does not provide information on this topic."
+    }
+  ],
+  "questions": [
+    {
+      "id": "q01",
+      "question": "What is data leakage?",
+      "pages": [
+        163
+      ],
+      "type": "definition",
+      "answer_contains": [
+        "form of the label"
+      ],
+      "retrieved_pages": [
+        163,
+        165,
+        152,
+        163,
+        165,
+        163
+      ],
+      "rank": 1,
+      "page_rank": 1
+    },
+    {
+      "id": "q02",
+      "question": "How can data leakage be detected?",
+      "pages": [
+        165,
+        166
+      ],
+      "type": "list",
+      "answer_contains": [
+        "Detecting this type of data leakage",
+        "Ablation studies",
+        "Keep an eye out for new features"
+      ],
+      "retrieved_pages": [
+        165,
+        165,
+        165,
+        163,
+        163,
+        165
+      ],
+      "rank": 2,
+      "page_rank": 1
+    },
+    {
+      "id": "q03",
+      "question": "What is SMOTE?",
+      "pages": [
+        130
+      ],
+      "type": "exact-term",
+      "answer_contains": [
+        "synthesizes novel samples of the minority class"
+      ],
+      "retrieved_pages": [
+        130,
+        130,
+        101,
+        121,
+        121,
+        320
+      ],
+      "rank": 1,
+      "page_rank": 1
+    },
+    {
+      "id": "q04",
+      "question": "Why does class imbalance make it hard for a model to learn?",
+      "pages": [
+        119,
+        120,
+        121
+      ],
+      "type": "list",
+      "answer_contains": [
+        "insufficient signal"
+      ],
+      "retrieved_pages": [
+        120,
+        120,
+        119,
+        141,
+        122,
+        131
+      ],
+      "rank": 1,
+      "page_rank": 1
+    },
+    {
+      "id": "q05",
+      "question": "What is weak supervision?",
+      "pages": [
+        110
+      ],
+      "type": "definition",
+      "answer_contains": [
+        "rely on heuristics",
+        "noisy) heuristics"
+      ],
+      "retrieved_pages": [
+        110,
+        115,
+        110,
+        115,
+        112,
+        115
+      ],
+      "rank": 1,
+      "page_rank": 1
+    },
+    {
+      "id": "q06",
+      "question": "What is Snorkel and what is a labeling function?",
+      "pages": [
+        110,
+        111
+      ],
+      "type": "exact-term",
+      "answer_contains": [
+        "labeling function"
+      ],
+      "retrieved_pages": [
+        111,
+        110,
+        112,
+        111,
+        115,
+        114
+      ],
+      "rank": 1,
+      "page_rank": 1
+    },
+    {
+      "id": "q07",
+      "question": "What is the difference between batch prediction and online prediction?",
+      "pages": [
+        271,
+        276
+      ],
+      "type": "comparison",
+      "answer_contains": [
+        "Online prediction is when",
+        "Batch prediction is when"
+      ],
+      "retrieved_pages": [
+        271,
+        271,
+        281,
+        280,
+        280,
+        281
+      ],
+      "rank": 1,
+      "page_rank": 1
+    },
+    {
+      "id": "q08",
+      "question": "What is covariate shift?",
+      "pages": [
+        329
+      ],
+      "type": "definition",
+      "answer_contains": [
+        "Covariate shift is when"
+      ],
+      "retrieved_pages": [
+        329,
+        329,
+        329,
+        329,
+        330,
+        336
+      ],
+      "rank": 1,
+      "page_rank": 1
+    },
+    {
+      "id": "q09",
+      "question": "What is label shift?",
+      "pages": [
+        330
+      ],
+      "type": "definition",
+      "answer_contains": [
+        "also known as prior shift"
+      ],
+      "retrieved_pages": [
+        330,
+        329,
+        330,
+        331,
+        328,
+        331
+      ],
+      "rank": 1,
+      "page_rank": 1
+    },
+    {
+      "id": "q10",
+      "question": "What is concept drift?",
+      "pages": [
+        330
+      ],
+      "type": "definition",
+      "answer_contains": [
+        "posterior shift",
+        "same input, different output"
+      ],
+      "retrieved_pages": [
+        330,
+        330,
+        329,
+        336,
+        268,
+        268
+      ],
+      "rank": 1,
+      "page_rank": 1
+    },
+    {
+      "id": "q11",
+      "question": "What is knowledge distillation?",
+      "pages": [
+        287
+      ],
+      "type": "definition",
+      "answer_contains": [
+        "trained to mimic a larger model"
+      ],
+      "retrieved_pages": [
+        287,
+        287,
+        285,
+        317,
+        9,
+        28
+      ],
+      "rank": 1,
+      "page_rank": 1
+    },
+    {
+      "id": "q12",
+      "question": "What does pruning mean for neural networks?",
+      "pages": [
+        288
+      ],
+      "type": "definition",
+      "answer_contains": [
+        "Pruning, in the context of neural networks"
+      ],
+      "retrieved_pages": [
+        288,
+        287,
+        288,
+        316,
+        219,
+        218
+      ],
+      "rank": 1,
+      "page_rank": 1
+    },
+    {
+      "id": "q13",
+      "question": "How does quantization reduce model size?",
+      "pages": [
+        288,
+        289
+      ],
+      "type": "definition",
+      "answer_contains": [
+        "fewer bits to represent its parameters"
+      ],
+      "retrieved_pages": [
+        288,
+        289,
+        289,
+        289,
+        289,
+        292
+      ],
+      "rank": 1,
+      "page_rank": 1
+    },
+    {
+      "id": "q14",
+      "question": "What is the difference between row-major and column-major formats like CSV and Parquet?",
+      "pages": [
+        60
+      ],
+      "type": "comparison",
+      "answer_contains": [
+        "Parquet is column"
+      ],
+      "retrieved_pages": [
+        60,
+        60,
+        62,
+        62,
+        61,
+        63
+      ],
+      "rank": 1,
+      "page_rank": 1
+    },
+    {
+      "id": "q15",
+      "question": "What is feature crossing?",
+      "pages": [
+        157,
+        159
+      ],
+      "type": "definition",
+      "answer_contains": [
+        "combine two or more features"
+      ],
+      "retrieved_pages": [
+        157,
+        159,
+        159,
+        147,
+        170,
+        170
+      ],
+      "rank": 1,
+      "page_rank": 1
+    },
+    {
+      "id": "q16",
+      "question": "What are positional embeddings?",
+      "pages": [
+        159
+      ],
+      "type": "definition",
+      "answer_contains": [
+        "positional embedding"
+      ],
+      "retrieved_pages": [
+        159,
+        161,
+        160,
+        162,
+        162,
+        160
+      ],
+      "rank": 1,
+      "page_rank": 1
+    },
+    {
+      "id": "q17",
+      "question": "What is the hashing trick?",
+      "pages": [
+        156
+      ],
+      "type": "exact-term",
+      "answer_contains": [
+        "hash function to generate a hashed value"
+      ],
+      "retrieved_pages": [
+        156,
+        156,
+        171,
+        156,
+        157,
+        138
+      ],
+      "rank": 1,
+      "page_rank": 1
+    },
+    {
+      "id": "q18",
+      "question": "How does active learning work?",
+      "pages": [
+        117,
+        118
+      ],
+      "type": "definition",
+      "answer_contains": [
+        "Active learning is a method"
+      ],
+      "retrieved_pages": [
+        118,
+        118,
+        117,
+        117,
+        118,
+        329
+      ],
+      "rank": 3,
+      "page_rank": 1
+    },
+    {
+      "id": "q19",
+      "question": "What is data augmentation?",
+      "pages": [
+        134
+      ],
+      "type": "definition",
+      "answer_contains": [
+        "increase the amount of training data"
+      ],
+      "retrieved_pages": [
+        134,
+        136,
+        135,
+        135,
+        141,
+        135
+      ],
+      "rank": 1,
+      "page_rank": 1
+    },
+    {
+      "id": "q20",
+      "question": "What is perturbation in data augmentation?",
+      "pages": [
+        138
+      ],
+      "type": "definition",
+      "answer_contains": [
+        "sensitive to noise"
+      ],
+      "retrieved_pages": [
+        135,
+        138,
+        138,
+        139,
+        138,
+        138
+      ],
+      "rank": 2,
+      "page_rank": 2
+    },
+    {
+      "id": "q21",
+      "question": "What is the difference between an edge case and an outlier?",
+      "pages": [
+        322
+      ],
+      "type": "comparison",
+      "answer_contains": [
+        "outliers refer to data",
+        "Edge cases refer to performance"
+      ],
+      "retrieved_pages": [
+        322,
+        322,
+        323,
+        322,
+        321,
+        321
+      ],
+      "rank": 1,
+      "page_rank": 1
+    },
+    {
+      "id": "q22",
+      "question": "What is a degenerate feedback loop?",
+      "pages": [
+        323
+      ],
+      "type": "definition",
+      "answer_contains": [
+        "predictions themselves influence the feedback"
+      ],
+      "retrieved_pages": [
+        323,
+        323,
+        324,
+        324,
+        324,
+        324
+      ],
+      "rank": 1,
+      "page_rank": 1
+    },
+    {
+      "id": "q23",
+      "question": "What are the three ways to create an ensemble?",
+      "pages": [
+        200
+      ],
+      "type": "list",
+      "answer_contains": [
+        "bagging to reduce variance"
+      ],
+      "retrieved_pages": [
+        200,
+        200,
+        204,
+        202,
+        193,
+        200
+      ],
+      "rank": 1,
+      "page_rank": 1
+    },
+    {
+      "id": "q24",
+      "question": "How does boosting work?",
+      "pages": [
+        202
+      ],
+      "type": "definition",
+      "answer_contains": [
+        "convert weak learners to strong ones"
+      ],
+      "retrieved_pages": [
+        202,
+        203,
+        202,
+        169,
+        152,
+        200
+      ],
+      "rank": 1,
+      "page_rank": 1
+    },
+    {
+      "id": "q25",
+      "question": "What is the difference between experiment tracking and versioning?",
+      "pages": [
+        206
+      ],
+      "type": "comparison",
+      "answer_contains": [
+        "called experiment tracking",
+        "is called versioning"
+      ],
+      "retrieved_pages": [
+        206,
+        207,
+        205,
+        205,
+        206,
+        207
+      ],
+      "rank": 1,
+      "page_rank": 1
+    },
+    {
+      "id": "q26",
+      "question": "What is model calibration?",
+      "pages": [
+        239
+      ],
+      "type": "definition",
+      "answer_contains": [
+        "out of the times this prediction is made"
+      ],
+      "retrieved_pages": [
+        239,
+        242,
+        239,
+        240,
+        240,
+        240
+      ],
+      "rank": 1,
+      "page_rank": 1
+    },
+    {
+      "id": "q27",
+      "question": "What are invariance tests?",
+      "pages": [
+        238
+      ],
+      "type": "exact-term",
+      "answer_contains": [
+        "changes to the inputs shouldn't lead to changes in the output"
+      ],
+      "retrieved_pages": [
+        239,
+        238,
+        238,
+        206,
+        332,
+        239
+      ],
+      "rank": 2,
+      "page_rank": 2
+    },
+    {
+      "id": "q28",
+      "question": "What is reservoir sampling?",
+      "pages": [
+        103
+      ],
+      "type": "exact-term",
+      "answer_contains": [
+        "Reservoir sampling is a fascinating algorithm",
+        "continually incoming data"
+      ],
+      "retrieved_pages": [
+        103,
+        103,
+        103,
+        102,
+        104,
+        99
+      ],
+      "rank": 1,
+      "page_rank": 1
+    },
+    {
+      "id": "q29",
+      "question": "What is importance sampling?",
+      "pages": [
+        102
+      ],
+      "type": "exact-term",
+      "answer_contains": [
+        "only have access to another distribution"
+      ],
+      "retrieved_pages": [
+        102,
+        102,
+        102,
+        100,
+        99,
+        101
+      ],
+      "rank": 1,
+      "page_rank": 1
+    },
+    {
+      "id": "q30",
+      "question": "What does MNAR mean for missing values?",
+      "pages": [
+        151
+      ],
+      "type": "exact-term",
+      "answer_contains": [
+        "missing is because of the value itself"
+      ],
+      "retrieved_pages": [
+        151,
+        152,
+        152,
+        151,
+        152,
+        151
+      ],
+      "rank": 1,
+      "page_rank": 1
+    },
+    {
+      "id": "q31",
+      "question": "What is stream processing?",
+      "pages": [
+        95
+      ],
+      "type": "definition",
+      "answer_contains": [
+        "computation on streaming data"
+      ],
+      "retrieved_pages": [
+        95,
+        95,
+        95,
+        293,
+        96,
+        94
+      ],
+      "rank": 1,
+      "page_rank": 1
+    },
+    {
+      "id": "q32",
+      "question": "What is data parallelism in distributed training?",
+      "pages": [
+        214
+      ],
+      "type": "definition",
+      "answer_contains": [
+        "split your data on multiple machines"
+      ],
+      "retrieved_pages": [
+        214,
+        218,
+        218,
+        218,
+        218,
+        219
+      ],
+      "rank": 1,
+      "page_rank": 1
+    },
+    {
+      "id": "q33",
+      "question": "How is machine learning in research different from machine learning in production?",
+      "pages": [
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34
+      ],
+      "type": "comparison",
+      "answer_contains": [
+        "Different stakeholders",
+        "In research,",
+        "different requirements from research"
+      ],
+      "retrieved_pages": [
+        25,
+        28,
+        31,
+        30,
+        19,
+        34
+      ],
+      "rank": 4,
+      "page_rank": 2
+    },
+    {
+      "id": "q34",
+      "question": "What does chapter 3 say about the challenges of hand labeling?",
+      "pages": [
+        105,
+        106
+      ],
+      "type": "chapter",
+      "answer_contains": [
+        "acquiring hand labels",
+        "hand-labeling data can be expensive"
+      ],
+      "retrieved_pages": [
+        105,
+        108,
+        112,
+        114,
+        105,
+        111
+      ],
+      "rank": 5,
+      "page_rank": 1
+    },
+    {
+      "id": "q35",
+      "question": "How can I shrink a big model so it runs faster on a phone?",
+      "pages": [
+        285
+      ],
+      "type": "paraphrase",
+      "answer_contains": [
+        "Model Compression",
+        "three main approaches"
+      ],
+      "retrieved_pages": [
+        285,
+        285,
+        335,
+        335,
+        295,
+        236
+      ],
+      "rank": 1,
+      "page_rank": 1
+    },
+    {
+      "id": "q36",
+      "question": "How do I keep a fixed-size random sample from a never-ending stream of data?",
+      "pages": [
+        103
+      ],
+      "type": "paraphrase",
+      "answer_contains": [
+        "Reservoir sampling is a fascinating algorithm",
+        "continually incoming data"
+      ],
+      "retrieved_pages": [
+        103,
+        46,
+        103,
+        101,
+        170,
+        213
+      ],
+      "rank": 3,
+      "page_rank": 1
+    },
+    {
+      "id": "q37",
+      "question": "Why might a model that works well in one hospital fail in another hospital?",
+      "pages": [
+        163,
+        165
+      ],
+      "type": "paraphrase",
+      "answer_contains": [
+        "CT scan",
+        "scan machine"
+      ],
+      "retrieved_pages": [
+        165,
+        163,
+        163,
+        238,
+        119,
+        321
+      ],
+      "rank": 1,
+      "page_rank": 1
+    }
+  ]
+}

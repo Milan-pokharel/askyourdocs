@@ -18,13 +18,19 @@ from src.config import (
     LLM_MODEL,
     LLM_REASONING_EFFORT,
     LLM_TEMPERATURE,
+    RERANK_CANDIDATES,
+    RETRIEVAL_MODE,
+    RRF_K,
     SUMMARY_GROUP_CHARS,
     SUMMARY_MAX_CONCURRENCY,
     SUMMARY_MAX_INPUT_CHARS,
     SUMMARY_MIN_CHARS,
     TOP_K,
+    USE_RERANKER,
     require_groq_key,
 )
+from src.retrieval.hybrid import hybrid_search
+from src.retrieval.reranker import rerank
 
 logger = logging.getLogger(__name__)
 
@@ -109,20 +115,26 @@ def _to_messages(history: History) -> List[BaseMessage]:
 
 
 def source_label(doc: Document) -> str:
-    """Human-readable location of a chunk, e.g. 'page 12 · Chapter 3: Data'."""
+    """Human-readable location of a chunk, e.g. 'page 238 · Chapter 5 > ... > Invariance Tests'."""
     parts = []
     if "page" in doc.metadata:
         parts.append(f"page {doc.metadata['page']}")
-    if doc.metadata.get("chapter"):
-        parts.append(doc.metadata["chapter"])
+    where = doc.metadata.get("section") or doc.metadata.get("chapter")
+    if where:
+        parts.append(where)
     return " · ".join(parts) or doc.metadata.get("source", "document")
 
 
 def format_docs(docs: Sequence[Document]) -> str:
-    """Render chunks as numbered plain-text passages (no Python reprs or raw metadata)."""
-    return "\n\n".join(
-        f"[{i}] ({source_label(doc)})\n{doc.page_content}" for i, doc in enumerate(docs, 1)
-    )
+    """Render chunks as numbered plain-text passages (no Python reprs or raw metadata).
+
+    Chunk text already starts with its "Section: ..." line, so the label only adds the page.
+    """
+    def label(doc: Document) -> str:
+        page = doc.metadata.get("page")
+        return f"page {page}" if page is not None else doc.metadata.get("source", "document")
+
+    return "\n\n".join(f"[{i}] ({label(doc)})\n{doc.page_content}" for i, doc in enumerate(docs, 1))
 
 
 def cited_sources(answer: str, docs: Sequence[Document]) -> List[tuple]:
@@ -151,10 +163,19 @@ def condense_question(question: str, history: History) -> str:
 
 
 def retrieve(vectordb, query: str) -> List[Document]:
-    retriever = vectordb.as_retriever(
-        search_type="mmr", search_kwargs={"k": TOP_K, "fetch_k": FETCH_K}
-    )
-    return retriever.invoke(query)
+    """Find the TOP_K chunks most likely to answer the query.
+
+    hybrid (default): BM25 + vector candidates, merged, then re-ordered by the reranker.
+    mmr: the original vector-only search, kept for comparison in the evaluation.
+    """
+    if RETRIEVAL_MODE == "mmr":
+        return vectordb.max_marginal_relevance_search(query, k=TOP_K, fetch_k=FETCH_K)
+    if RETRIEVAL_MODE != "hybrid":
+        raise ValueError(f"Unknown RETRIEVAL_MODE {RETRIEVAL_MODE!r}; use 'hybrid' or 'mmr'")
+
+    n_candidates = RERANK_CANDIDATES if USE_RERANKER else TOP_K
+    candidates = hybrid_search(vectordb, query, k=n_candidates, fetch_k=FETCH_K, rrf_k=RRF_K)
+    return rerank(query, candidates, top_n=TOP_K) if USE_RERANKER else candidates
 
 
 @dataclass

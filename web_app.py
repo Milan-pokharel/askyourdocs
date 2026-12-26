@@ -7,7 +7,7 @@ from pathlib import Path
 import streamlit as st
 from groq import RateLimitError
 
-from src.config import require_groq_key
+from src.config import USE_RERANKER, require_groq_key
 from src.embeddings.embedding_model import get_embedding_model
 from src.ingestion.ingest import discard_vectorstore, ingest_document
 from src.retrieval.qa_chain import (
@@ -17,6 +17,7 @@ from src.retrieval.qa_chain import (
     source_label,
     summarize,
 )
+from src.retrieval.reranker import get_reranker
 from src.retrieval.router import route_query
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -45,9 +46,12 @@ for key, value in DEFAULTS.items():
     st.session_state.setdefault(key, value)
 
 
-@st.cache_resource(show_spinner="Loading embedding model...")
-def warm_embedding_model():
-    return get_embedding_model()
+@st.cache_resource(show_spinner="Loading models (first run downloads them)...")
+def warm_models():
+    """Load the embedding model and reranker once per server, not on the first question."""
+    get_embedding_model()
+    if USE_RERANKER:
+        get_reranker()
 
 
 def ingest_upload(uploaded_file) -> None:
@@ -56,7 +60,7 @@ def ingest_upload(uploaded_file) -> None:
     if doc_hash in (st.session_state.doc_hash, st.session_state.failed_hash):
         return  # same file as before (Streamlit reruns on every interaction)
 
-    warm_embedding_model()
+    warm_models()
     discard_vectorstore(st.session_state.vectordb)
     st.session_state.update(vectordb=None, doc_hash=None, doc_name=None, chapters={}, messages=[])
 

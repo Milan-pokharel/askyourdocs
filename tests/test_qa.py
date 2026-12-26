@@ -3,7 +3,7 @@ from langchain_core.language_models import FakeListChatModel
 
 from src.ingestion.ingest import ingest_document
 from src.retrieval import qa_chain
-from src.retrieval.qa_chain import NOT_FOUND_MESSAGE, cited_sources, format_docs, summarize
+from src.retrieval.qa_chain import NOT_FOUND_MESSAGE, cited_sources, format_docs, source_label, summarize
 
 
 def _docs():
@@ -16,7 +16,7 @@ def _docs():
 
 def test_format_docs_is_clean_numbered_text():
     out = format_docs(_docs())
-    assert out.startswith("[1] (page 1 · Chapter 1: A)\nfirst")
+    assert out.startswith("[1] (page 1)\nfirst")
     assert "[3] (x.txt)\nthird" in out
     assert "Document(" not in out and "metadata" not in out
 
@@ -67,3 +67,9 @@ def test_sample_evenly_covers_whole_text_within_budget():
     assert sampled[0] == texts[0] and sampled[-1].startswith("chunk09")  # start to end
     assert sampled == sorted(sampled)  # document order preserved
     assert qa_chain._sample_evenly(texts[:5], 1000) == texts[:5]
+
+
+def test_source_label_prefers_section_path():
+    doc = Document(page_content="x", metadata={"page": 238, "chapter": "Chapter 5", "section": "Chapter 5 > Invariance Tests"})
+    assert source_label(doc) == "page 238 · Chapter 5 > Invariance Tests"
+    assert source_label(_docs()[0]) == "page 1 · Chapter 1: A"
