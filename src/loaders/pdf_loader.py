@@ -7,7 +7,7 @@ import unicodedata
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
-from typing import List, Optional, Tuple
+from typing import Callable, List, Optional, Tuple
 
 import pdfplumber
 from langchain_community.document_loaders import Docx2txtLoader, TextLoader
@@ -263,11 +263,15 @@ def ocr_page(pdf_path: str, page_number: int) -> str:
     return pytesseract.image_to_string(images[0], lang="eng", config="--oem 3 --psm 6")
 
 
-def load_pdf(pdf_path: str, source: str) -> Tuple[List[Document], bool]:
+def load_pdf(
+    pdf_path: str, source: str, on_page: Optional[Callable[[int, int], None]] = None
+) -> Tuple[List[Document], bool]:
+    """on_page(pages_done, total_pages) is called after each page, e.g. for a progress bar."""
     segments: List[Segment] = []
     used_ocr = False
 
     with pdfplumber.open(pdf_path) as pdf:
+        total_pages = len(pdf.pages)
         for page_index, page in enumerate(pdf.pages):
             text = clean_text(page.extract_text() or "")
             headings: List[Heading] = []
@@ -288,6 +292,8 @@ def load_pdf(pdf_path: str, source: str) -> Tuple[List[Document], bool]:
 
             if len(text) >= MIN_PAGE_CHARS:
                 segments.append((text, page_index + 1, headings))
+            if on_page:
+                on_page(page_index + 1, total_pages)
 
     return _build_documents(segments, source, "pdf", PDF_HEADING_SCAN_LINES), used_ocr
 
@@ -297,14 +303,18 @@ def _load_plain(docs: List[Document], source: str, source_type: str) -> List[Doc
     return _build_documents([(text, None, [])], source, source_type, heading_scan_lines=None)
 
 
-def load_document(file_path: str, source: Optional[str] = None) -> Tuple[List[Document], bool]:
+def load_document(
+    file_path: str,
+    source: Optional[str] = None,
+    on_page: Optional[Callable[[int, int], None]] = None,
+) -> Tuple[List[Document], bool]:
     """Load a supported file. Returns (chunks, used_ocr). Raises ValueError on bad input."""
     path = Path(file_path)
     source = source or path.name
     ext = path.suffix.lower()
 
     if ext == ".pdf":
-        documents, used_ocr = load_pdf(file_path, source)
+        documents, used_ocr = load_pdf(file_path, source, on_page)
     elif ext == ".docx":
         documents, used_ocr = _load_plain(Docx2txtLoader(file_path).load(), source, "docx"), False
     elif ext == ".txt":

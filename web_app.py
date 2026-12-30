@@ -2,6 +2,7 @@ import hashlib
 import logging
 import os
 import tempfile
+import time
 from pathlib import Path
 
 import streamlit as st
@@ -68,13 +69,21 @@ def ingest_upload(uploaded_file) -> None:
     with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
         tmp.write(data)
         tmp_path = tmp.name
+    bar = st.progress(0.0, text="0% · Starting")
+
+    def show_progress(fraction: float, message: str) -> None:
+        bar.progress(min(fraction, 1.0), text=f"{int(fraction * 100)}% · {message}")
+
     try:
-        with st.spinner(f"Reading and indexing {uploaded_file.name}..."):
-            vectordb, used_ocr = ingest_document(tmp_path, source=uploaded_file.name)
+        vectordb, used_ocr = ingest_document(
+            tmp_path, source=uploaded_file.name, on_progress=show_progress
+        )
+        time.sleep(0.5)  # let the full bar be seen before "Ready" replaces it
     except Exception:
         st.session_state.failed_hash = doc_hash
         raise
     finally:
+        bar.empty()
         os.unlink(tmp_path)
 
     st.session_state.update(

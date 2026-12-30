@@ -7,7 +7,7 @@ the exact page and section.
 ![Python](https://img.shields.io/badge/python-3.12-blue)
 ![LangChain](https://img.shields.io/badge/LangChain-RAG-green)
 ![Streamlit](https://img.shields.io/badge/UI-Streamlit-red)
-![Tests](https://img.shields.io/badge/tests-26%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-28%20passing-brightgreen)
 
 ---
 
@@ -97,7 +97,7 @@ embedding and reranker models (about 1.2 GB).
 
 ```bash
 pip install -r requirements-dev.txt
-pytest                                                    # 26 offline tests, no API key needed
+pytest                                                    # 28 offline tests, no API key needed
 python -m eval.run_eval "designing-ml-systems.pdf" --refusals   # retrieval benchmark
 ```
 
